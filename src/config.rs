@@ -81,6 +81,11 @@ impl Config {
         self.check_flag(addr, "DISABLED", false)
     }
 
+    /// Check if the relay is IPv4-only
+    pub fn is_ipv4_only(&self) -> bool {
+        self.mail_domain.parse::<std::net::Ipv4Addr>().is_ok()
+    }
+
     // Following are needed since serde does not support default literals.
 
     const fn default_filtermail_host() -> IpAddr {

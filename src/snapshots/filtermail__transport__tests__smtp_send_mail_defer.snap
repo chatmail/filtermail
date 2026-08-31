@@ -17,7 +17,9 @@ TRANSACTION 1
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> From: me <sender@here>
+
+message
 > .
 < 250 OK (SMTP)
 421 Transport busy
@@ -34,7 +36,15 @@ TRANSACTION 1
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
+	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
+	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
+	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
+	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
+	b=...
+From: me <sender@here>
+
+message
 .
 < 250 OK
 
@@ -52,7 +62,9 @@ TRANSACTION 2
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> From: me <sender@here>
+
+message
 > .
 < 250 OK (SMTP)
 
@@ -68,6 +80,14 @@ TRANSACTION 2
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
+	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
+	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
+	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
+	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
+	b=...
+From: me <sender@here>
+
+message
 .
 < 250 OK

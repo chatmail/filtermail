@@ -34,6 +34,10 @@ pub enum Error {
     HyperHttp(#[from] hyper::http::Error),
     #[error(transparent)]
     HyperClient(#[from] hyper_util::client::legacy::Error),
+    #[error(transparent)]
+    VdkimParseDomain(#[from] vdkim::signature::ParseDomainError),
+    #[error(transparent)]
+    VdkimDecodeSigningKey(#[from] vdkim::crypto::DecodeSigningKeyError),
 }
 
 impl Error {
@@ -62,7 +66,9 @@ impl Error {
             // Transient errors
             Error::ConnectionFailed(_) => format_smtp!("450"),
             // We don't want to leak chatmail.ini config and other local error details.
-            Error::Config(_) => "451 Filtermail misconfigured; contact admin".to_string(),
+            Error::Config(_) | Error::VdkimDecodeSigningKey(_) | Error::VdkimParseDomain(_) => {
+                "451 Filtermail misconfigured; contact admin".to_string()
+            }
             Error::Io(_) => "451 I/O error".to_string(),
             Error::Tls(_) => "451 TLS error".to_string(),
             Error::Resolve(_) => "451 Resolver error".to_string(),
