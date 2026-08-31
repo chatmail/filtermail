@@ -17,7 +17,9 @@ TRANSACTION 1
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> From: me <sender@here>
+
+message
 > .
 < 250 OK (SMTP)
 421 Transport busy
@@ -34,7 +36,12 @@ TRANSACTION 1
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
+	t=...; x=...; h=From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm
+	2p790=; b=...
+From: me <sender@here>
+
+message
 .
 < 250 OK
 
@@ -52,7 +59,9 @@ TRANSACTION 2
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> From: me <sender@here>
+
+message
 > .
 < 250 OK (SMTP)
 
@@ -68,6 +77,11 @@ TRANSACTION 2
 < 250 OK
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
-> message
+> DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
+	t=...; x=...; h=From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm
+	2p790=; b=...
+From: me <sender@here>
+
+message
 .
 < 250 OK
