@@ -59,6 +59,7 @@ rstest = "0.26.1"
 testresult = "0.4.1"
 insta = "1.48.0"
 serial_test = "4.0.1"
+regex = "1.13.2"
 
 [profile.release]
 lto = "thin"

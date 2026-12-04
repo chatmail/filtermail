@@ -122,6 +122,9 @@ Only messages to the same destination are guaranteed to be sent in-order
 (if not deferred and sent over the same LMTP connection);
 messages to different destinations are NOT synchronized.
 
+Additionally, since version `0.8.0` signs the outgoing messages using the key found in `/etc/dkimkeys/opendkim.private`,
+completely replacing OpenDKIM used previously.
+
 [RFC5322_3_4_1]: https://datatracker.ietf.org/doc/html/rfc5322#section-3.4.1
 
 ## Configuration

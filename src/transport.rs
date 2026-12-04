@@ -2,11 +2,13 @@ mod https_client;
 mod worker;
 
 use crate::config::Config;
+use crate::dkim_signer::DkimSigner;
 use crate::smtp_responses::{LOCAL_ERROR_451, TRANSPORT_BUSY_421};
-use crate::smtp_server::{SmtpHandler, Transaction};
+use crate::smtp_server::{Envelope, SmtpHandler, Transaction};
 use crate::tcp::{TcpConnect, TcpStreamTrait};
 use crate::utils::AddressDomain;
 use async_trait::async_trait;
+use bytes::Bytes;
 use std::collections::BTreeMap;
 use std::str::FromStr;
 use std::time::Duration;
@@ -19,6 +21,7 @@ pub const HEADER_MAIL_FROM: &str = "X-MAIL-FROM";
 pub const HEADER_RCPT_TO: &str = "X-MAIL-TO";
 
 pub struct TransportHandler<S: TcpConnect> {
+    dkim_signer: DkimSigner,
     workers: WorkerPool<S>,
 }
 
@@ -28,13 +31,18 @@ where
     S::ConnectionContext: Default,
 {
     /// Creates a new [`TransportHandler`].
-    pub fn new(config: Config) -> Result<Self, crate::error::Error> {
+    pub async fn new(config: Config) -> Result<Self, crate::error::Error> {
+        let dkim_signer = DkimSigner::new(&config.mail_domain).await?;
         let workers = WorkerPool::new(config)?;
 
-        Ok(Self { workers })
+        Ok(Self {
+            dkim_signer,
+            workers,
+        })
     }
 
     /// Same as [`Self::new`], but lets you set worker queue size and pool capacity.
+    /// Additionally, loads an insecure DKIM key.
     ///
     /// Only used for tests.
     #[cfg(test)]
@@ -43,10 +51,14 @@ where
         queue_size: usize,
         pool_capacity: usize,
     ) -> Result<Self, crate::error::Error> {
+        let dkim_signer = DkimSigner::with_test_key(&config.mail_domain)?;
         let workers =
             WorkerPool::with_queue_size_and_pool_capacity(config, queue_size, pool_capacity)?;
 
-        Ok(Self { workers })
+        Ok(Self {
+            dkim_signer,
+            workers,
+        })
     }
 }
 
@@ -126,15 +138,21 @@ where
                 .push(rcpt.to_string());
         }
 
+        let signed_data = Bytes::from_owner(
+            self.dkim_signer
+                .sign(transaction.envelope.data.clone())
+                .await?,
+        );
+
         // one transaction per domain
         let mut transactions = JoinSet::new();
         let mut task_id_domain_map = BTreeMap::new();
 
         for (rcpt_domain, rcpts) in &domain_rcpts_map {
-            let domain_envelope = {
-                let mut envelope = transaction.envelope.clone();
-                envelope.rcpt_to = rcpts.clone();
-                envelope
+            let domain_envelope = Envelope {
+                mail_from: transaction.envelope.mail_from.clone(),
+                rcpt_to: rcpts.clone(),
+                data: signed_data.clone(),
             };
             let receiver_task_id =
                 if let Some(permit) = transaction.state.permits.remove(rcpt_domain) {
@@ -216,6 +234,7 @@ mod tests {
     use crate::smtp_server::{Envelope, MockHandler, run_smtp_server};
     use crate::tcp::rec_stream::RecTcpStream;
     use n0_dns_resolver::DnsResolver;
+    use regex::Regex;
     use rstest::{fixture, rstest};
     use serial_test::serial;
     use std::sync::Arc;
@@ -304,6 +323,16 @@ mod tests {
         let record = rx.recv().await.unwrap();
 
         Ok(record)
+    }
+
+    /// Redacts time-dependent `t`, `x`, and `b` values inside dkim signatures for insta snapshots.
+    fn strip_dkim_signature_variables(snapshot: String) -> String {
+        let t = Regex::new(r"t=[0-9]*; ").unwrap();
+        let x = Regex::new(r"x=[0-9]*; ").unwrap();
+        let b = Regex::new(r"b=.*\r\n.*\r\n").unwrap();
+        let snap = t.replace_all(&snapshot, "t=...; ").to_string();
+        let snap = x.replace_all(&snap, "x=...; ").to_string();
+        b.replace_all(&snap, "b=...\r\n").to_string()
     }
 
     #[fixture]
@@ -398,14 +427,14 @@ mod tests {
                 "b1@[127.0.0.1]".to_string(),
                 "b2@[127.0.0.1]".to_string(),
             ],
-            data: "message\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
         };
 
         let record = lmtp_send(&envelope).await?;
 
         let mut remote_records = [
-            remote_mta.recv().await.unwrap(),
-            remote_mta.recv().await.unwrap(),
+            strip_dkim_signature_variables(remote_mta.recv().await.unwrap()),
+            strip_dkim_signature_variables(remote_mta.recv().await.unwrap()),
         ];
         remote_records.sort_by_key(|s| s.contains("b1@[127.0.0.1]"));
         tokio::time::sleep(Duration::from_secs(1)).await;
@@ -431,7 +460,7 @@ mod tests {
         let mut envelope = Envelope {
             mail_from: "sender@here".to_string(),
             rcpt_to: vec!["a1@localhost".to_string(), "b1@[127.0.0.1]".to_string()],
-            data: "message\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
         };
 
         let (record_postfix_1, record_filtermail_1) = {
@@ -442,7 +471,8 @@ mod tests {
 
             let record_postfix = lmtp_send(&envelope).await?;
 
-            let record_filtermail = remote_mta.recv().await.unwrap();
+            let record_filtermail =
+                strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
             tokio::time::sleep(Duration::from_secs(1)).await;
             assert!(remote_mta.is_empty());
             (record_postfix, record_filtermail)
@@ -451,7 +481,7 @@ mod tests {
         // retry deferred
         envelope.rcpt_to.remove(0);
         let record_postfix_2 = lmtp_send(&envelope).await?;
-        let record_filtermail_2 = remote_mta.recv().await.unwrap();
+        let record_filtermail_2 = strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
         tokio::time::sleep(Duration::from_secs(1)).await;
         assert!(remote_mta.is_empty());
 
@@ -477,13 +507,13 @@ mod tests {
         let envelope_1 = Envelope {
             mail_from: "sender@here".to_string(),
             rcpt_to: vec!["a1@localhost".to_string()],
-            data: "message\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
         };
 
         let envelope_2 = Envelope {
             mail_from: "sender@here".to_string(),
             rcpt_to: vec!["b1@[127.0.0.1]".to_string()],
-            data: "message\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
         };
 
         // 1
@@ -492,7 +522,10 @@ mod tests {
             let record_filtermail = remote_mta.recv().await.unwrap();
             tokio::time::sleep(Duration::from_secs(1)).await;
             assert!(remote_mta.is_empty());
-            (record_postfix, record_filtermail)
+            (
+                record_postfix,
+                strip_dkim_signature_variables(record_filtermail),
+            )
         };
 
         // 2
