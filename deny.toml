@@ -35,7 +35,7 @@ allow = [
   "Unicode-3.0",
   "Zlib",
 
-  # viadkim, noted in README.md
+  # vdkim, noted in README.md
   "GPL-3.0-or-later",
 ]
 

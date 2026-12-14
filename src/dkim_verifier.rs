@@ -5,9 +5,9 @@ use std::num::NonZeroUsize;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
-use viadkim::VerificationStatus;
-use viadkim::message_hash::BodyHasherStance;
-use viadkim::verifier::LookupTxt;
+use vdkim::VerificationStatus;
+use vdkim::message_hash::BodyHasherStance;
+use vdkim::verifier::LookupTxt;
 
 // ~500kB when fully saturated (~420B per RDATA + selector).
 // "top 1000 relays" is much more than enough, the limit is mostly to prevent DoS attacks.
@@ -16,7 +16,7 @@ const LRU_CACHE_CAPACITY: NonZeroUsize = NonZeroUsize::new(1000).expect("1000 !=
 /// Normalizes a TXT record RDATA by removing irrelevant characters.
 ///
 /// Some DKIM key records use e.g. LF + WSP line breaks.
-/// This is technically not correct, and `viadkim` fails to parse such records,
+/// This is technically not correct, and `vdkim` fails to parse such records,
 /// but in practice this is accepted by many implementations.
 ///
 /// Additionally, removes escaped quotes, as such records as:
@@ -30,7 +30,7 @@ fn normalize_rdata(txt_data: &str) -> String {
 struct CachedResolver {
     dns_resolver: Arc<DnsResolver>,
     // Note: Arc is required despite we are holding the whole handler in an Arc,
-    // because viadkim will internally clone the resolver (LookupTxt + Clone + 'static)
+    // because vdkim will internally clone the resolver (LookupTxt + Clone + 'static)
     // to parallelize lookups in case of multiple signatures...
     cache: Arc<parking_lot::Mutex<LruCache<String, Vec<Vec<u8>>>>>,
 }
@@ -58,7 +58,7 @@ impl CachedResolver {
 }
 
 impl LookupTxt for CachedResolver {
-    type Answer = Box<dyn Iterator<Item = io::Result<Vec<u8>>>>;
+    type Answer = Box<dyn Iterator<Item = Vec<u8>>>;
     type Query<'a> = Pin<Box<dyn Future<Output = io::Result<Self::Answer>> + Send + 'a>>;
 
     fn lookup_txt(&self, domain: &str) -> Self::Query<'_> {
@@ -67,7 +67,7 @@ impl LookupTxt for CachedResolver {
             {
                 let mut cache = self.cache.lock();
                 if let Some(txts) = cache.get(&domain) {
-                    let txts: Self::Answer = Box::new(txts.clone().into_iter().map(Ok));
+                    let txts: Self::Answer = Box::new(txts.clone().into_iter());
                     log::debug!("Using cached TXT records for {}", domain);
                     return Ok(txts);
                 }
@@ -102,7 +102,7 @@ impl LookupTxt for CachedResolver {
                 cache.put(domain, txts.clone());
             }
 
-            let txts: Self::Answer = Box::new(txts.into_iter().map(Ok));
+            let txts: Self::Answer = Box::new(txts.into_iter());
             Ok(txts)
         })
     }
@@ -113,13 +113,13 @@ impl LookupTxt for CachedResolver {
 struct MockResolver(String);
 
 impl LookupTxt for MockResolver {
-    type Answer = Box<dyn Iterator<Item = io::Result<Vec<u8>>>>;
+    type Answer = Box<dyn Iterator<Item = Vec<u8>>>;
     type Query<'a> = Pin<Box<dyn Future<Output = io::Result<Self::Answer>> + Send + 'a>>;
 
     fn lookup_txt(&self, _domain: &str) -> Self::Query<'_> {
         Box::pin(async move {
             let txts: Self::Answer =
-                Box::new(std::iter::once(Ok(normalize_rdata(&self.0).into_bytes())));
+                Box::new(std::iter::once(normalize_rdata(&self.0).into_bytes()));
             Ok(txts)
         })
     }
@@ -135,7 +135,7 @@ enum Resolver {
 }
 
 impl LookupTxt for Resolver {
-    type Answer = Box<dyn Iterator<Item = io::Result<Vec<u8>>>>;
+    type Answer = Box<dyn Iterator<Item = Vec<u8>>>;
     type Query<'a> = Pin<Box<dyn Future<Output = io::Result<Self::Answer>> + Send + 'a>>;
 
     fn lookup_txt(&self, domain: &str) -> Self::Query<'_> {
@@ -158,18 +158,18 @@ impl From<MockResolver> for Resolver {
     }
 }
 
-/// DKIM verifier using a pre-configured [`viadkim`] verifier, a [`CachedResolver`] for DNS lookups,
+/// DKIM verifier using a pre-configured [`vdkim`] verifier, a [`CachedResolver`] for DNS lookups,
 /// and strict domain name alignment check.
 pub struct DkimVerifier {
     resolver: Resolver,
-    config: viadkim::Config,
+    config: vdkim::Config,
 }
 
 impl DkimVerifier {
     /// Creates a new [`DkimVerifier`] with the provided resolver.
     pub fn new(dns_resolver: Arc<DnsResolver>) -> Self {
         let resolver = CachedResolver::new(dns_resolver).into();
-        let config = viadkim::Config {
+        let config = vdkim::Config {
             lookup_timeout: Duration::from_secs(60),
             ..Default::default()
         };
@@ -180,7 +180,7 @@ impl DkimVerifier {
     #[cfg(test)]
     fn mock(txt: String) -> Self {
         let resolver = MockResolver(txt).into();
-        let config = viadkim::Config {
+        let config = vdkim::Config {
             lookup_timeout: Duration::from_secs(60),
             ..Default::default()
         };
@@ -198,7 +198,7 @@ impl DkimVerifier {
         let header = header.parse().map_err(|_| "554 Malformed header")?;
 
         let Some(mut verifier) =
-            viadkim::Verifier::verify_header(&self.resolver, &header, &self.config).await
+            vdkim::Verifier::verify_header(&self.resolver, &header, &self.config).await
         else {
             return Err("554 5.7.1 No DKIM signature found".to_string());
         };
