@@ -199,5 +199,5 @@ Binaries are available on the [releases page](https://github.com/chatmail/filter
 
 Code licensed under [MIT](LICENSE).
 
-Binary releases of `filtermail` link with `viadkim`
+Binary releases of `filtermail` link with `vdkim`
 and are thus subject to the [GPL-3.0-or-later](LICENSE-GPL).

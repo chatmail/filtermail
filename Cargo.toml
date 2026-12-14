@@ -23,7 +23,7 @@ governor = { version = "0.10.4", default-features = false, features = [
   "std",
   "dashmap",
 ] }
-viadkim = { git = "https://github.com/chatmail/viadkim.git", rev = "50b9daf04af66221aeff882408e66bb8b5a65bcf" }
+vdkim = { git = "https://github.com/chatmail/vdkim.git", rev = "74f4d2dd88ed6299f2339ed33d05ccb44636c5f8" }
 n0-dns-resolver = { version = "0.1.0", default-features = false }
 lru = "0.18.0"
 parking_lot = "0.12.5"
