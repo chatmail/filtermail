@@ -73,7 +73,6 @@ flowchart LR
         end
         smtpd1 --SMTP :10080--> filtermail[filtermail-outgoing]
         filtermail --SMTP :10025--> smtpd2
-        open-dkim[OpenDKIM] <--milter--> smtpd2
     end
     client[Client] --SMTP :587--> smtpd1
 ```
