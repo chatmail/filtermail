@@ -1,3 +1,12 @@
+## 0.8.0 - 2026-12-16
+
+### Features
+
+- *(transport)* [**breaking**] DKIM sign outgoing messages (#221)
+
+### Miscellaneous Tasks
+
+- Remove RUSTSEC-2026-0441 from cargo deny ignore (#303)
 ## 0.7.10 - 2026-11-20
 
 ### Bug Fixes
