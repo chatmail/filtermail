@@ -90,10 +90,11 @@ impl<H: SmtpHandler + 'static> Service<Request<Incoming>> for MxDelivService<H> 
 
         let fut = async move {
             if req.method() != hyper::Method::POST {
-                return Ok(Response::builder().status(405).body(
+                // Note: this is 404 instead 405 to prevent fingerprinting relays.
+                return Ok(Response::builder().status(404).body(
                     // This is client's implementation error if it happens,
                     // so we don't care about sending a proper smtp response.
-                    Full::new(Bytes::from("Method Not Allowed")).boxed(),
+                    Full::new(Bytes::from("Not Found")).boxed(),
                 )?);
             }
 
