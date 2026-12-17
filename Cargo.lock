@@ -2548,8 +2548,9 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vdkim"
-version = "0.2.0"
-source = "git+https://github.com/chatmail/vdkim.git?rev=74f4d2dd88ed6299f2339ed33d05ccb44636c5f8#74f4d2dd88ed6299f2339ed33d05ccb44636c5f8"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28eeacb05cc2f1546e06a6e8c826a2e22de4a1a1d27b72755b9885e7fcbec868"
 dependencies = [
  "base64ct",
  "digest",

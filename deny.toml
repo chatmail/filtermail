@@ -38,6 +38,3 @@ allow = [
   # vdkim, noted in README.md
   "GPL-3.0-or-later",
 ]
-
-[sources.allow-org]
-github = ["chatmail"]
