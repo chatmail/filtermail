@@ -40,22 +40,23 @@ Filtermail in incoming mode acts as a proxy filter
 for messages received from remote MTAs and performs following steps:
 
 1. Rejects messages if `DATA` exceeds configured message size limit.
-2. Rejects messages that do not meet at least one of the following criteria:
+2. Rejects messages if `From` header is not present, or multiple `From` headers are present.
+3. Rejects messages that do not meet at least one of the following criteria:
     - PGP encrypted,
     - securejoin message,
     - mailer-daemon message,
     - all recipients allow cleartext
       (`enforceE2EEincoming` is not present in their mailbox directory).
-3. If `MAIL FROM` doesn't match `From` header,
+4. If `MAIL FROM` doesn't match `From` header,
    the address is removed from `MAIL FROM` on reinjection
    (prevents bounces to possibly spoofed `MAIL FROM`).
-4. Checks message origin,
+5. Checks message origin,
    depending on address type:
     - **domain** - performs a strict DKIM verification and domain alignment check
       (domain of address from `From` header must exactly match the DKIM signature domain),
       rejecting messages that fail.
     - **domain-literal (IP address)** - currently no-op.
-5. In case of a DKIM failure,
+6. In case of a DKIM failure,
    the message is saved to `/tmp/filtermail-rejected/dkim-verify` directory for later inspection.
 
 In contrast to outgoing mode, incoming mode starts with not only SMTP but also HTTP listener.
@@ -82,8 +83,9 @@ for messages received from clients and performs following steps:
 
 1. Rejects messages at `MAIL FROM` stage if the address exceeded rate limit.
 2. Rejects messages if `DATA` exceeds configured message size limit.
-3. Rejects messages which `From` header address does not match one in `MAIL FROM`.
-4. Rejects messages that do not meet at least one of the following criteria:
+3. Rejects messages if `From` header is not present, or multiple `From` headers are present.
+4. Rejects messages which `From` header address does not match one in `MAIL FROM`.
+5. Rejects messages that do not meet at least one of the following criteria:
     - PGP encrypted,
     - securejoin message,
     - self-sent Autocrypt Setup Message,

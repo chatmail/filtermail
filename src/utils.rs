@@ -1,4 +1,4 @@
-use mailparse::MailAddr;
+use mailparse::{MailAddr, MailHeaderMap};
 use std::fmt::{Display, Formatter};
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -121,10 +121,30 @@ pub async fn log_eml(reason: &str, data: &[u8]) -> Result<PathBuf, crate::error:
     Ok(path)
 }
 
+/// Extracts `From` header from `headers`, validates it and returns the header address.
+///
+/// Returns an SMTP error if `From` header wasn't found,
+/// or multiple `From` headers were found,
+/// or value in the `From` header is invalid.
+pub fn validate_from_header(headers: &Vec<mailparse::MailHeader>) -> Result<String, String> {
+    let mut from_headers = headers.get_all_values("From");
+    if from_headers.len() != 1 {
+        return Err(format!(
+            "500 Exactly one From header is required, found {}",
+            from_headers.len()
+        ));
+    }
+
+    let from_header = from_headers.pop().unwrap_or_default().trim().to_string();
+
+    extract_address(&from_header).ok_or(format!("500 Invalid From header: {from_header}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rstest::*;
+    use testresult::TestResult;
 
     #[rstest]
     #[case("MAIL FROM:<t1@example.org>", Some("t1@example.org".to_string()))]
@@ -170,5 +190,19 @@ mod tests {
     #[case::ipv6(AddressDomain::Literal("2001:db8::1".to_string()), "[IPv6:2001:db8::1]")]
     fn test_address_domain_display(#[case] input: AddressDomain, #[case] expected: &str) {
         assert_eq!(&format!("{input}"), expected);
+    }
+
+    #[rstest]
+    #[case::valid(b"From: some@one\r\nTo: some@one\r\n", Ok("some@one".to_string()))]
+    #[case::no_from(b"To: some@one", Err("500 Exactly one From header is required, found 0".to_string()))]
+    #[case::multiple_from(b"From: some@one\r\nTo: some@one\r\nFrom: other@one", Err("500 Exactly one From header is required, found 2".to_string()))]
+    #[case::invalid_from(b"From: not valid\r\n", Err("500 Invalid From header: not valid".to_string()))]
+    fn test_validate_from_header(
+        #[case] headers: &[u8],
+        #[case] result: Result<String, String>,
+    ) -> TestResult {
+        let headers = mailparse::parse_headers(headers)?.0;
+        assert_eq!(validate_from_header(&headers), result);
+        Ok(())
     }
 }

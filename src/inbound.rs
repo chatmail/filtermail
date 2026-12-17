@@ -7,7 +7,7 @@ use crate::smtp_responses::ENCRYPTION_NEEDED_523;
 pub use crate::smtp_server::Envelope;
 use crate::smtp_server::{SmtpHandler, Transaction};
 use crate::tcp::{TcpConnect, TcpStreamTrait};
-use crate::utils::{AddressDomain, extract_address, log_eml};
+use crate::utils::{AddressDomain, log_eml, validate_from_header};
 use async_trait::async_trait;
 use mailparse::{MailHeaderMap, parse_mail};
 use n0_dns_resolver::DnsResolver;
@@ -85,16 +85,7 @@ where
             Err(e) => return Err(format!("500 Failed to parse message: {}", e)),
         };
 
-        let from_header = message
-            .headers
-            .get_first_value("From")
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-
-        let Some(from_addr) = extract_address(&from_header) else {
-            return Err(format!("500 Invalid FROM header: {from_header}"));
-        };
+        let from_addr = validate_from_header(&message.headers)?;
 
         log::debug!("Processing DATA message from {from_addr}");
 

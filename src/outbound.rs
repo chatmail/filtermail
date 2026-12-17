@@ -6,7 +6,7 @@ use crate::smtp_responses::ENCRYPTION_NEEDED_523;
 use crate::smtp_responses::OK_250;
 use crate::smtp_server::{SmtpHandler, Transaction};
 use crate::tcp::{TcpConnect, TcpStreamTrait};
-use crate::utils::extract_address;
+use crate::utils::validate_from_header;
 use async_trait::async_trait;
 use governor::clock::MonotonicClock;
 use governor::middleware::NoOpMiddleware;
@@ -96,15 +96,7 @@ where
 
         let mail_encrypted = check_encrypted(&message, true);
 
-        let from_header = message
-            .headers
-            .get_first_value("From")
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-
-        let from_addr = extract_address(&from_header)
-            .ok_or(format!("500 Invalid FROM header: {from_header}"))?;
+        let from_addr = validate_from_header(&message.headers)?;
 
         transaction.envelope.rcpt_to = transaction
             .envelope
