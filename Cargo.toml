@@ -25,7 +25,7 @@ governor = { version = "0.10.4", default-features = false, features = [
 ] }
 vdkim = "0.3"
 n0-dns-resolver = { version = "0.1.0", default-features = false }
-lru = "0.18.0"
+lru = "0.19.2"
 parking_lot = "0.12.5"
 tokio-rustls = { version = "0.26.4", default-features = false, features = [
   "aws-lc-rs",
