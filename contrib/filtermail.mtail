@@ -11,6 +11,9 @@ counter filtermail_transport_error_total by reason
 # Unexpected transport errors: DNS failure, HTTP error, config error.
 counter filtermail_transport_unexpected_total
 
+# Outgoing deliveries per recipient, by channel (HTTPS/ SMTP).
+counter filtermail_outbound_delivered_total by channel
+
 # Silent drops: inbound
 # "unencrypted" overlaps with rejected_unencrypted_mail_count in delivered_mail.mtail.
 counter filtermail_inbound_drop_total by reason
@@ -54,6 +57,14 @@ counter filtermail_smtp_error_total by reason
 
 /filtermail\[\d+\]: \[WARN\s+filtermail::transport::worker\] Unexpected error while delivering/ {
     filtermail_transport_unexpected_total++
+}
+
+/postfix\/lmtp-filtermail\/lmtp\[\d+\]: .* status=sent \(250 OK \(HTTPS\)\)$/ {
+    filtermail_outbound_delivered_total["https"]++
+}
+
+/postfix\/lmtp-filtermail\/lmtp\[\d+\]: .* status=sent \(250 OK \(SMTP\)\)$/ {
+    filtermail_outbound_delivered_total["smtp"]++
 }
 
 #
