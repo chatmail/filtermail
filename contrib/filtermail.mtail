@@ -26,6 +26,9 @@ counter filtermail_reinject_error_total by direction
 # SMTP-level connection errors (client dropped mid-session)
 counter filtermail_smtp_error_total by reason
 
+# Outgoing mails that could not be DKIM signed.
+counter filtermail_dkim_sign_error_total by reason
+
 #
 # filtermail::transport
 #
@@ -66,6 +69,22 @@ counter filtermail_smtp_error_total by reason
 
 /filtermail(?:-incoming)?\[\d+\]: \[WARN\s+filtermail::smtp_server\] Malformed DATA line without CRLF/ {
     filtermail_smtp_error_total["malformed_data_line"]++
+}
+
+#
+# filtermail::dkim_signer
+#
+
+/filtermail\[\d+\]: \[(?:ERROR|WARN)\s+filtermail::dkim_signer\] Can't sign message, (?:failed to parse headers|exactly one `From` header)/ {
+    filtermail_dkim_sign_error_total["malformed"]++
+}
+
+/filtermail\[\d+\]: \[ERROR\s+filtermail::dkim_signer\] Failed to prepare DKIM signer/ {
+    filtermail_dkim_sign_error_total["prepare_failed"]++
+}
+
+/filtermail\[\d+\]: \[ERROR\s+filtermail::dkim_signer\] DKIM signing failed/ {
+    filtermail_dkim_sign_error_total["sign_failed"]++
 }
 
 #
