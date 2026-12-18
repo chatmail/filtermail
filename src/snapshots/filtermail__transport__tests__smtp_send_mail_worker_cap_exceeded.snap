@@ -16,8 +16,8 @@ TRANSACTION 1
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: me <sender@here>
-
-message
+> 
+> message
 > .
 < 250 OK (SMTP)
 
@@ -42,7 +42,7 @@ message
 From: me <sender@here>
 
 message
-.
+> .
 < 250 OK
 
 
