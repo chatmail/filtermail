@@ -467,7 +467,21 @@ where
         }
     }
 
-    smtp_write!(&envelope.data);
+    // NOTE: we don't validate if line endings are correct.
+    // This is OK, as all data we send is first received by smtp/lmtp server,
+    // which validates it already.
+    for line in envelope.data.split_inclusive(|c| *c == b'\n') {
+        // dot-stuffing
+        // RFC5321 4.5.2:
+        // > Before sending a line of mail text, the SMTP client checks the
+        // > first character of the line.  If it is a period, one additional
+        // > period is inserted at the beginning of the line.
+        if line.starts_with(b".") {
+            smtp_write!(b".");
+        }
+        smtp_write!(line);
+    }
+
     smtp_write!(b".\r\n");
     if config.lmtp {
         for _ in 0..envelope.rcpt_to.len() {
