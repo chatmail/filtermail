@@ -442,7 +442,7 @@ mod tests {
                 "b1@[127.0.0.1]".to_string(),
                 "b2@[127.0.0.1]".to_string(),
             ],
-            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\n.\r\nmessage\r\n".into(),
         };
 
         let record = lmtp_send(&envelope).await?;

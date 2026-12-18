@@ -1,6 +1,8 @@
 use crate::smtp_server::Envelope;
 use crate::tcp::{TcpConnect, TcpStreamTrait};
+use bytes::Buf;
 use n0_dns_resolver::DnsResolver;
+use std::io::BufRead;
 use std::net::IpAddr;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -467,7 +469,30 @@ where
         }
     }
 
-    smtp_write!(&envelope.data);
+    {
+        let mut data_reader = envelope.data.clone().reader();
+        // NOTE: we don't validate if line endings are correct.
+        // This is OK, as all data we send is first received by smtp/lmtp server,
+        // which validates it already.
+        let mut line = String::new();
+        while let Ok(read) = data_reader.read_line(&mut line)
+            && read != 0
+        {
+            // dot-stuffing
+            // RFC5321 4.5.2:
+            // > Before sending a line of mail text, the SMTP client checks the
+            // > first character of the line.  If it is a period, one additional
+            // > period is inserted at the beginning of the line.
+            let bytes = if line.starts_with(".") {
+                [b".", line.as_bytes()].concat()
+            } else {
+                line.as_bytes().to_vec()
+            };
+            smtp_write!(&bytes);
+            line.clear();
+        }
+    }
+
     smtp_write!(b".\r\n");
     if config.lmtp {
         for _ in 0..envelope.rcpt_to.len() {

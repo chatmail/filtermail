@@ -18,8 +18,8 @@ TRANSACTION 1
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: me <sender@here>
-
-message
+> 
+> message
 > .
 < 250 OK (SMTP)
 421 Transport busy
@@ -45,7 +45,7 @@ message
 From: me <sender@here>
 
 message
-.
+> .
 < 250 OK
 
 
@@ -63,8 +63,8 @@ TRANSACTION 2
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: me <sender@here>
-
-message
+> 
+> message
 > .
 < 250 OK (SMTP)
 
@@ -89,5 +89,5 @@ message
 From: me <sender@here>
 
 message
-.
+> .
 < 250 OK

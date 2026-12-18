@@ -21,9 +21,9 @@ expression: "format!(\"[postfix -> filtermail-transport]\\r\\n{record}\\r\\n\")"
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: notme <someone@somewhere>
-From: me <sender@here>
-
-message
+> From: me <sender@here>
+> 
+> message
 > .
 < 554 Malformed data
 554 Malformed data
