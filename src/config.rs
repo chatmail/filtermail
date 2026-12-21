@@ -12,18 +12,18 @@ pub struct Config {
     pub filtermail_host: IpAddr,
     #[serde(default = "Config::default_filtermail_smtp_port")]
     pub filtermail_smtp_port: u16,
-    #[serde(default = "Config::default_filtermail_smtp_port_incoming")]
-    pub filtermail_smtp_port_incoming: u16,
-    #[serde(default = "Config::default_filtermail_http_port_incoming")]
-    pub filtermail_http_port_incoming: u16,
+    #[serde(default = "Config::default_filtermail_smtp_port_mx")]
+    pub filtermail_smtp_port_mx: u16,
+    #[serde(default = "Config::default_filtermail_http_port_mx")]
+    pub filtermail_http_port_mx: u16,
     #[serde(default = "Config::default_filtermail_lmtp_port_transport")]
     pub filtermail_lmtp_port_transport: u16,
     #[serde(default = "Config::default_postfix_host")]
     pub postfix_host: String,
     #[serde(default = "Config::default_postfix_reinject_port")]
     pub postfix_reinject_port: u16,
-    #[serde(default = "Config::default_postfix_reinject_port_incoming")]
-    pub postfix_reinject_port_incoming: u16,
+    #[serde(default = "Config::default_postfix_reinject_port_mx")]
+    pub postfix_reinject_port_mx: u16,
     #[serde(default = "Config::default_max_message_size")]
     pub max_message_size: usize,
     #[serde(default = "Config::default_max_user_send_per_minute")]
@@ -94,10 +94,10 @@ impl Config {
     const fn default_filtermail_smtp_port() -> u16 {
         10080
     }
-    const fn default_filtermail_smtp_port_incoming() -> u16 {
+    const fn default_filtermail_smtp_port_mx() -> u16 {
         10081
     }
-    const fn default_filtermail_http_port_incoming() -> u16 {
+    const fn default_filtermail_http_port_mx() -> u16 {
         10082
     }
     const fn default_filtermail_lmtp_port_transport() -> u16 {
@@ -109,7 +109,7 @@ impl Config {
     const fn default_postfix_reinject_port() -> u16 {
         10025
     }
-    const fn default_postfix_reinject_port_incoming() -> u16 {
+    const fn default_postfix_reinject_port_mx() -> u16 {
         10026
     }
     const fn default_max_message_size() -> usize {
@@ -132,12 +132,12 @@ impl Default for Config {
         Self {
             filtermail_host: Self::default_filtermail_host(),
             filtermail_smtp_port: Self::default_filtermail_smtp_port(),
-            filtermail_smtp_port_incoming: Self::default_filtermail_smtp_port_incoming(),
-            filtermail_http_port_incoming: Self::default_filtermail_http_port_incoming(),
+            filtermail_smtp_port_mx: Self::default_filtermail_smtp_port_mx(),
+            filtermail_http_port_mx: Self::default_filtermail_http_port_mx(),
             filtermail_lmtp_port_transport: Self::default_filtermail_lmtp_port_transport(),
             postfix_host: Self::default_postfix_host(),
             postfix_reinject_port: Self::default_postfix_reinject_port(),
-            postfix_reinject_port_incoming: Self::default_postfix_reinject_port_incoming(),
+            postfix_reinject_port_mx: Self::default_postfix_reinject_port_mx(),
             max_message_size: Self::default_max_message_size(),
             max_user_send_per_minute: Self::default_max_user_send_per_minute(),
             max_user_send_burst_size: Self::default_max_user_send_burst_size(),

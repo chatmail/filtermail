@@ -163,8 +163,8 @@ fn check_openpgp_payload(payload: &[u8]) -> Result<bool, error::Error> {
 /// Check the armored PGP message for invalid content.
 ///
 /// Returns `true` if the `payload` is a valid PGP message,
-/// `outgoing` informs whether the message is outgoing or incoming
-pub fn check_armored_payload(payload: &str, outgoing: bool) -> bool {
+/// `submission` informs whether the message is from submission or MX.
+pub fn check_armored_payload(payload: &str, submission: bool) -> bool {
     const PREFIX: &str = "-----BEGIN PGP MESSAGE-----\r\n";
     let Some(payload) = payload.strip_prefix(PREFIX) else {
         log::debug!("check_armored_payload: Did not find PGP MESSAGE prefix");
@@ -180,12 +180,12 @@ pub fn check_armored_payload(payload: &str, outgoing: bool) -> bool {
 
     const VERSION_COMMENT: &str = "Version: ";
     if payload.starts_with(VERSION_COMMENT) {
-        // Disallow comments in outgoing messages
-        if outgoing {
-            log::debug!("check_armored_payload: Comment found in outgoing message");
+        // Disallow comments in submitted messages
+        if submission {
+            log::debug!("check_armored_payload: Comment found in submission message");
             return false;
         }
-        // Remove comments from incoming messages
+        // Remove comments in MX mode
         if let Some((_, right)) = payload.split_once("\r\n") {
             payload = right;
         }
@@ -377,12 +377,12 @@ Definitely not base64 encoded PGP message content.
     #[case::invalid_no_begin(r#"-----END PGP MESSAGE-----"#, (false, false))]
     #[case::invalid_no_end(r#"-----BEGIN PGP MESSAGE-----"#, (false, false))]
     fn test_check_armored_payload(#[case] pgp_message: &str, #[case] expected: (bool, bool)) {
-        let (expected_outgoing, expected_incoming) = expected;
+        let (expected_submission, expected_mx) = expected;
 
         let result = check_armored_payload(&pgp_message.replace('\n', "\r\n"), true);
-        assert_eq!(result, expected_outgoing);
+        assert_eq!(result, expected_submission);
 
         let result = check_armored_payload(&pgp_message.replace('\n', "\r\n"), false);
-        assert_eq!(result, expected_incoming);
+        assert_eq!(result, expected_mx);
     }
 }
