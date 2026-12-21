@@ -163,7 +163,7 @@ fn check_openpgp_payload(payload: &[u8]) -> Result<bool, error::Error> {
 /// Check the armored PGP message for invalid content.
 ///
 /// Returns `true` if the `payload` is a valid PGP message,
-/// `outgoing` informs whether the message is outgoing or incoming
+/// `outgoing` informs whether the message is outgoing or incoming.
 pub fn check_armored_payload(payload: &str, outgoing: bool) -> bool {
     const PREFIX: &str = "-----BEGIN PGP MESSAGE-----\r\n";
     let Some(payload) = payload.strip_prefix(PREFIX) else {
@@ -182,7 +182,7 @@ pub fn check_armored_payload(payload: &str, outgoing: bool) -> bool {
     if payload.starts_with(VERSION_COMMENT) {
         // Disallow comments in outgoing messages
         if outgoing {
-            log::debug!("check_armored_payload: Comment found in outgoing message");
+            log::debug!("check_armored_payload: Comment found in submitted message");
             return false;
         }
         // Remove comments from incoming messages

@@ -1,4 +1,4 @@
-//! Module for handling incoming SMTP messages.
+//! Module for handling SMTP MX.
 
 use crate::config::Config;
 use crate::dkim_verifier::DkimVerifier;
@@ -14,8 +14,8 @@ use n0_dns_resolver::DnsResolver;
 use std::str::FromStr;
 use std::sync::Arc;
 
-/// Handler for incoming SMTP messages.
-pub struct IncomingBeforeQueueHandler<S: TcpConnect> {
+/// Handler for SMTP MX.
+pub struct MxBeforeQueueHandler<S: TcpConnect> {
     config: Config,
     dns_resolver: Arc<DnsResolver>,
     dkim_verifier: DkimVerifier,
@@ -23,7 +23,7 @@ pub struct IncomingBeforeQueueHandler<S: TcpConnect> {
     connection_context: S::ConnectionContext,
 }
 
-impl<S> IncomingBeforeQueueHandler<S>
+impl<S> MxBeforeQueueHandler<S>
 where
     S: TcpStreamTrait + TcpConnect,
     S::ConnectionContext: Default,
@@ -72,7 +72,7 @@ where
 }
 
 #[async_trait]
-impl<S> SmtpHandler for IncomingBeforeQueueHandler<S>
+impl<S> SmtpHandler for MxBeforeQueueHandler<S>
 where
     S: TcpStreamTrait + TcpConnect,
     S::ConnectionContext: Default,
@@ -122,7 +122,7 @@ where
 
         // Allow encrypted or securejoin messages
         if mail_encrypted || is_securejoin(&message) {
-            log::info!("Incoming: Filtering encrypted mail.");
+            log::info!("MX: Filtering encrypted mail.");
             return self.verify_origin(&transaction.envelope, &from_addr).await;
         }
 
@@ -132,10 +132,10 @@ where
             && from_addr.to_lowercase().starts_with("mailer-daemon@")
             && message.ctype.mimetype == "multipart/report"
         {
-            log::info!("Incoming: Filtering mailer-daemon message from <{from_addr}>");
+            log::info!("MX: Filtering mailer-daemon message from <{from_addr}>");
             return self.verify_origin(&transaction.envelope, &from_addr).await;
         } else {
-            log::info!("Incoming: Filtering unencrypted mail.");
+            log::info!("MX: Filtering unencrypted mail.");
         }
 
         for recipient in &transaction.envelope.rcpt_to {
@@ -159,7 +159,7 @@ where
         };
         crate::smtp_client::send::<S>(
             &self.config.postfix_host,
-            self.config.postfix_reinject_port_incoming,
+            self.config._mx_reinject_port_smtp,
             &transaction.envelope,
             client_config,
             self.dns_resolver.clone(),
@@ -200,7 +200,7 @@ mod tests {
         #[case] address: &str,
         config: Config,
     ) -> TestResult {
-        let handler = IncomingBeforeQueueHandler::<TcpStream>::new(config, false)?;
+        let handler = MxBeforeQueueHandler::<TcpStream>::new(config, false)?;
         let mut transaction = Transaction {
             envelope: Envelope {
                 mail_from: address.to_string(),
