@@ -51,7 +51,7 @@ pub fn is_securejoin(mail: &mailparse::ParsedMail) -> bool {
 /// Check that the message is an OpenPGP-encrypted message
 ///
 /// MIME structure must correspond to RFC3156
-pub fn check_encrypted(mail: &mailparse::ParsedMail, outgoing: bool) -> bool {
+pub fn check_encrypted(mail: &mailparse::ParsedMail, submission: bool) -> bool {
     if mail.subparts.is_empty() {
         log::debug!("check_encrypted: not multipart");
         return false;
@@ -118,7 +118,7 @@ pub fn check_encrypted(mail: &mailparse::ParsedMail, outgoing: bool) -> bool {
                     return false;
                 }
             };
-            if !check_armored_payload(&payload, outgoing) {
+            if !check_armored_payload(&payload, submission) {
                 log::debug!("check_encrypted: armored payload check failed");
                 return false;
             }
