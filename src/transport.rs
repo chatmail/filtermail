@@ -101,19 +101,19 @@ where
     }
 
     fn handle_data_start(&self, transaction: &Transaction<Self::State>) -> Result<(), String> {
-        // We want to prevent needlessly sending data from postfix to filtermail,
+        // We want to prevent needlessly sending data from postfix to relaycore,
         // so we fail here if we didn't get any permit.
         //
         // Examplary scenario:
         // Consider destinations A and B, where A is unavailable.
         // We are sending a message to a group of 1@A, 2@A, 1@B, 2@B.
         // After handle_rcpt_to on every recipient, we end up with a permit for domain B (A fails).
-        // handle_data_start passes and mail data is transmitted to filtermail.
+        // handle_data_start passes and mail data is transmitted to relaycore.
         // Delivery to B is performed; 1@B and 2@B receive message and a message to 1@A and 2@A
         // is deferred.
         // After some time the message is retried, now we only try to acquire permit for A,
         // but fail -> empty `transaction.state.permits`
-        // handle_data_start fails and mail data is not sent to filtermail.
+        // handle_data_start fails and mail data is not sent to relaycore.
         // This greatly reduces RAM usage, as unavailable destination can cause large numbers of
         // deferred mails to be constantly retried.
 
@@ -258,9 +258,9 @@ mod tests {
     use tokio::net::{TcpSocket, TcpStream};
     use tokio::sync::mpsc::Receiver;
 
-    const FILTERMAIL_IP: &str = "127.0.0.1";
-    const FILTERMAIL_PORT: u16 = 10083;
-    const FILTERMAIL_ADDR: (&str, u16) = (FILTERMAIL_IP, FILTERMAIL_PORT);
+    const RELAYCORE_IP: &str = "127.0.0.1";
+    const RELAYCORE_PORT: u16 = 10083;
+    const RELAYCORE_ADDR: (&str, u16) = (RELAYCORE_IP, RELAYCORE_PORT);
 
     /// Spawns a mockup SMTP server that accepts anything on `localhost:10025`.
     ///
@@ -291,10 +291,10 @@ mod tests {
         Ok(rx)
     }
 
-    /// Spawns filtermail-transport.
+    /// Spawns relaycore-transport.
     ///
     /// Returns a pointer to the underlying handler.
-    fn spawn_filtermail_transport(
+    fn spawn_relaycore_transport(
         queue_size: usize,
         pool_capacity: usize,
     ) -> TestResult<Arc<TransportHandler<TcpStream>>> {
@@ -305,7 +305,7 @@ mod tests {
             pool_capacity,
         )?);
         tokio::spawn(run_smtp_server(
-            &FILTERMAIL_ADDR,
+            &RELAYCORE_ADDR,
             transport.clone(),
             config.max_message_size,
         ));
@@ -326,8 +326,8 @@ mod tests {
             connection_context: tx,
         };
         let _ = crate::smtp_client::send(
-            FILTERMAIL_IP,
-            FILTERMAIL_PORT,
+            RELAYCORE_IP,
+            RELAYCORE_PORT,
             envelope,
             client_config,
             Arc::new(DnsResolver::system_with_fallback()),
@@ -430,7 +430,7 @@ mod tests {
     #[tokio::test]
     async fn test_smtp_send_mail() -> TestResult {
         let mut remote_mta = spawn_mock_mta()?;
-        spawn_filtermail_transport(1, 2)?;
+        spawn_relaycore_transport(1, 2)?;
 
         let envelope = Envelope {
             mail_from: "sender@here".to_string(),
@@ -456,9 +456,9 @@ mod tests {
         assert!(remote_mta.is_empty());
 
         insta::assert_snapshot!(format!(
-            "[postfix -> filtermail-transport]\r\n{record}\r\n\
-            [filtermail-transport -> destination A]\r\n{}\r\n\
-            [filtermail-transport -> destination B]\r\n{}",
+            "[postfix -> relaycore-transport]\r\n{record}\r\n\
+            [relaycore-transport -> destination A]\r\n{}\r\n\
+            [relaycore-transport -> destination B]\r\n{}",
             remote_records[0], remote_records[1]
         ));
 
@@ -470,7 +470,7 @@ mod tests {
     #[tokio::test]
     async fn test_smtp_send_mail_double_from() -> TestResult {
         let remote_mta = spawn_mock_mta()?;
-        spawn_filtermail_transport(1, 2)?;
+        spawn_relaycore_transport(1, 2)?;
 
         let envelope = Envelope {
             mail_from: "sender@here".to_string(),
@@ -489,7 +489,7 @@ mod tests {
         // remote MTA never receives anything
         assert!(remote_mta.is_empty());
 
-        insta::assert_snapshot!(format!("[postfix -> filtermail-transport]\r\n{record}\r\n"));
+        insta::assert_snapshot!(format!("[postfix -> relaycore-transport]\r\n{record}\r\n"));
 
         Ok(())
     }
@@ -499,7 +499,7 @@ mod tests {
     #[tokio::test]
     async fn test_smtp_send_mail_defer() -> TestResult {
         let mut remote_mta = spawn_mock_mta()?;
-        let transport = spawn_filtermail_transport(1, 500)?;
+        let transport = spawn_relaycore_transport(1, 500)?;
 
         let mut envelope = Envelope {
             mail_from: "sender@here".to_string(),
@@ -507,7 +507,7 @@ mod tests {
             data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
         };
 
-        let (record_postfix_1, record_filtermail_1) = {
+        let (record_postfix_1, record_relaycore_1) = {
             // simulate full queue on [127.0.0.1] worker
             let _permit = transport
                 .workers
@@ -515,27 +515,26 @@ mod tests {
 
             let record_postfix = lmtp_send(&envelope).await?;
 
-            let record_filtermail =
-                strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
+            let record_relaycore = strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
             tokio::time::sleep(Duration::from_secs(1)).await;
             assert!(remote_mta.is_empty());
-            (record_postfix, record_filtermail)
+            (record_postfix, record_relaycore)
         };
 
         // retry deferred
         envelope.rcpt_to.remove(0);
         let record_postfix_2 = lmtp_send(&envelope).await?;
-        let record_filtermail_2 = strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
+        let record_relaycore_2 = strip_dkim_signature_variables(remote_mta.recv().await.unwrap());
         tokio::time::sleep(Duration::from_secs(1)).await;
         assert!(remote_mta.is_empty());
 
         insta::assert_snapshot!(format!(
             "TRANSACTION 1\r\n\
-            [postfix -> filtermail-transport]\r\n{record_postfix_1}\r\n\
-            [filtermail-transport -> destination A]\r\n{record_filtermail_1}\r\n\r\n\
+            [postfix -> relaycore-transport]\r\n{record_postfix_1}\r\n\
+            [relaycore-transport -> destination A]\r\n{record_relaycore_1}\r\n\r\n\
             TRANSACTION 2\r\n\
-            [postfix -> filtermail-transport]\r\n{record_postfix_2}\r\n\
-            [filtermail-transport -> destination B]\r\n{record_filtermail_2}",
+            [postfix -> relaycore-transport]\r\n{record_postfix_2}\r\n\
+            [relaycore-transport -> destination B]\r\n{record_relaycore_2}",
         ));
 
         Ok(())
@@ -546,7 +545,7 @@ mod tests {
     #[tokio::test]
     async fn test_smtp_send_mail_worker_cap_exceeded() -> TestResult {
         let mut remote_mta = spawn_mock_mta()?;
-        spawn_filtermail_transport(30, 1)?;
+        spawn_relaycore_transport(30, 1)?;
 
         let envelope_1 = Envelope {
             mail_from: "sender@here".to_string(),
@@ -561,14 +560,14 @@ mod tests {
         };
 
         // 1
-        let (record_postfix_1, record_filtermail_1) = {
+        let (record_postfix_1, record_relaycore_1) = {
             let record_postfix = lmtp_send(&envelope_1).await?;
-            let record_filtermail = remote_mta.recv().await.unwrap();
+            let record_relaycore = remote_mta.recv().await.unwrap();
             tokio::time::sleep(Duration::from_secs(1)).await;
             assert!(remote_mta.is_empty());
             (
                 record_postfix,
-                strip_dkim_signature_variables(record_filtermail),
+                strip_dkim_signature_variables(record_relaycore),
             )
         };
 
@@ -579,10 +578,10 @@ mod tests {
 
         insta::assert_snapshot!(format!(
             "TRANSACTION 1\r\n\
-            [postfix -> filtermail-transport]\r\n{record_postfix_1}\r\n\
-            [filtermail-transport -> destination A]\r\n{record_filtermail_1}\r\n\r\n\
+            [postfix -> relaycore-transport]\r\n{record_postfix_1}\r\n\
+            [relaycore-transport -> destination A]\r\n{record_relaycore_1}\r\n\r\n\
             TRANSACTION 2\r\n\
-            [postfix -> filtermail-transport]\r\n{record_postfix_2}"
+            [postfix -> relaycore-transport]\r\n{record_postfix_2}"
         ));
 
         Ok(())

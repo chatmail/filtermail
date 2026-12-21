@@ -91,7 +91,7 @@ jobs:
       - run: cargo test --locked
 
   relay-test:
-    name: Test the relay with cmlxc and custom filtermail
+    name: Test the relay with cmlxc and custom relaycore
     uses: chatmail/cmlxc/.github/workflows/lxc-test.yml@main
     with:
       cmlxc_commands: |
@@ -100,8 +100,8 @@ jobs:
         export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
         cd repo && RUSTFLAGS="-Ctarget-feature=+crt-static -Clink-self-contained=yes" cargo build --locked --release --target x86_64-unknown-linux-musl
         cmlxc init
-        cmlxc -v deploy-cmdeploy --filtermail repo/target/x86_64-unknown-linux-musl/release/filtermail cm0
-        cmlxc -v deploy-cmdeploy --filtermail repo/target/x86_64-unknown-linux-musl/release/filtermail --type ipv4 cm1
+        cmlxc -v deploy-cmdeploy --relaycore repo/target/x86_64-unknown-linux-musl/release/relaycore cm0
+        cmlxc -v deploy-cmdeploy --relaycore repo/target/x86_64-unknown-linux-musl/release/relaycore --type ipv4 cm1
         cmlxc -v deploy-madmail mad0
 
         # single-relay tests

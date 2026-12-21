@@ -1,23 +1,23 @@
-//! Configuration file handling for filtermail.
+//! Configuration file handling for relaycore.
 
 use serde::Deserialize;
 use std::net::IpAddr;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
 
-/// Chatmail configuration subset used by filtermail.
+/// Chatmail configuration subset used by relaycore.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Config {
-    #[serde(default = "Config::default_filtermail_host")]
-    pub filtermail_host: IpAddr,
-    #[serde(default = "Config::default_filtermail_smtp_port")]
-    pub filtermail_smtp_port: u16,
-    #[serde(default = "Config::default_filtermail_smtp_port_mx")]
-    pub filtermail_smtp_port_mx: u16,
-    #[serde(default = "Config::default_filtermail_http_port_mx")]
-    pub filtermail_http_port_mx: u16,
-    #[serde(default = "Config::default_filtermail_lmtp_port_transport")]
-    pub filtermail_lmtp_port_transport: u16,
+    #[serde(default = "Config::default_relaycore_host")]
+    pub relaycore_host: IpAddr,
+    #[serde(default = "Config::default_relaycore_smtp_port")]
+    pub relaycore_smtp_port: u16,
+    #[serde(default = "Config::default_relaycore_smtp_port_mx")]
+    pub relaycore_smtp_port_mx: u16,
+    #[serde(default = "Config::default_relaycore_http_port_mx")]
+    pub relaycore_http_port_mx: u16,
+    #[serde(default = "Config::default_relaycore_lmtp_port_transport")]
+    pub relaycore_lmtp_port_transport: u16,
     #[serde(default = "Config::default_postfix_host")]
     pub postfix_host: String,
     #[serde(default = "Config::default_postfix_reinject_port")]
@@ -88,19 +88,19 @@ impl Config {
 
     // Following are needed since serde does not support default literals.
 
-    const fn default_filtermail_host() -> IpAddr {
+    const fn default_relaycore_host() -> IpAddr {
         IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
     }
-    const fn default_filtermail_smtp_port() -> u16 {
+    const fn default_relaycore_smtp_port() -> u16 {
         10080
     }
-    const fn default_filtermail_smtp_port_mx() -> u16 {
+    const fn default_relaycore_smtp_port_mx() -> u16 {
         10081
     }
-    const fn default_filtermail_http_port_mx() -> u16 {
+    const fn default_relaycore_http_port_mx() -> u16 {
         10082
     }
-    const fn default_filtermail_lmtp_port_transport() -> u16 {
+    const fn default_relaycore_lmtp_port_transport() -> u16 {
         10083
     }
     fn default_postfix_host() -> String {
@@ -130,11 +130,11 @@ impl Default for Config {
     /// Used for tests.
     fn default() -> Self {
         Self {
-            filtermail_host: Self::default_filtermail_host(),
-            filtermail_smtp_port: Self::default_filtermail_smtp_port(),
-            filtermail_smtp_port_mx: Self::default_filtermail_smtp_port_mx(),
-            filtermail_http_port_mx: Self::default_filtermail_http_port_mx(),
-            filtermail_lmtp_port_transport: Self::default_filtermail_lmtp_port_transport(),
+            relaycore_host: Self::default_relaycore_host(),
+            relaycore_smtp_port: Self::default_relaycore_smtp_port(),
+            relaycore_smtp_port_mx: Self::default_relaycore_smtp_port_mx(),
+            relaycore_http_port_mx: Self::default_relaycore_http_port_mx(),
+            relaycore_lmtp_port_transport: Self::default_relaycore_lmtp_port_transport(),
             postfix_host: Self::default_postfix_host(),
             postfix_reinject_port: Self::default_postfix_reinject_port(),
             postfix_reinject_port_mx: Self::default_postfix_reinject_port_mx(),

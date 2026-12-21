@@ -114,7 +114,7 @@ where
 
         // MAIL FROM is our source of truth for submitted messages,
         // as this address is checked by postfix against the username before sending it
-        // to filtermail.
+        // to relaycore.
         log::debug!(
             "Processing DATA message from {}",
             transaction.envelope.mail_from
@@ -159,7 +159,7 @@ where
 
     async fn reinject_mail(&self, transaction: &Transaction<Self::State>) -> Result<(), String> {
         log::debug!("Re-injecting the mail that passed checks");
-        let hostname = format!("[{}]", self.config.filtermail_host);
+        let hostname = format!("[{}]", self.config.relaycore_host);
         let client_config = crate::smtp_client::ClientConfig {
             client_hostname: &hostname,
             tls_config: None,

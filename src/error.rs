@@ -2,7 +2,7 @@
 
 use tokio_rustls::rustls;
 
-/// Error type for filtermail.
+/// Error type for relaycore.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -67,7 +67,7 @@ impl Error {
             Error::ConnectionFailed(_) => format_smtp!("450"),
             // We don't want to leak chatmail.ini config and other local error details.
             Error::Config(_) | Error::VdkimDecodeSigningKey(_) | Error::VdkimParseDomain(_) => {
-                "451 Filtermail misconfigured; contact admin".to_string()
+                "451 Relaycore misconfigured; contact admin".to_string()
             }
             Error::Io(_) => "451 I/O error".to_string(),
             Error::Tls(_) => "451 TLS error".to_string(),

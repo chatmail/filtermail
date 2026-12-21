@@ -1,12 +1,12 @@
 [package]
-name = "filtermail"
+name = "relaycore"
 version = "0.8.0"
 edition = "2024"
 license = "MIT"
 readme = "README.md"
 authors = ["Chatmail Developers"]
 description = "A mail filtering service used by chatmail relay"
-repository = "https://github.com/chatmail/filtermail"
+repository = "https://github.com/chatmail/relaycore"
 
 [dependencies]
 async-trait = "0.1.89"

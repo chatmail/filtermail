@@ -1,11 +1,11 @@
 ---
 source: src/transport.rs
-expression: "format!(\"[postfix -> filtermail-transport]\\r\\n{record}\\r\\n\")"
+expression: "format!(\"[postfix -> relaycore-transport]\\r\\n{record}\\r\\n\")"
 ---
-[postfix -> filtermail-transport]
-< 220 filtermail SMTP
+[postfix -> relaycore-transport]
+< 220 relaycore SMTP
 > LHLO postfix
-< 250-filtermail
+< 250-relaycore
 250-8BITMIME
 250 OK
 > MAIL FROM:<sender@here>

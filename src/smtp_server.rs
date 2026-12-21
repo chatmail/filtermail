@@ -220,7 +220,7 @@ where
         };
     }
 
-    smtp_write!("220 filtermail SMTP\r\n");
+    smtp_write!("220 relaycore SMTP\r\n");
 
     let mut transaction = Transaction::default();
 
@@ -245,14 +245,14 @@ where
 
         let cmd_uppercase = cmd.to_uppercase();
         if cmd_uppercase.starts_with("HELO") {
-            smtp_write!("250-filtermail\r\n250 OK\r\n");
+            smtp_write!("250-relaycore\r\n250 OK\r\n");
         } else if cmd_uppercase.starts_with("EHLO")
             // We support LMTP, but it's not validated;
             // service that expects LMTP will send LMTP responses no matter the greeting.
             // Sufficient for our internal use case.
             || cmd_uppercase.starts_with("LHLO")
         {
-            smtp_write!("250-filtermail\r\n250-8BITMIME\r\n250 OK\r\n");
+            smtp_write!("250-relaycore\r\n250-8BITMIME\r\n250 OK\r\n");
         } else if cmd_uppercase.starts_with("MAIL FROM:<>") {
             // bounce message
             transaction.envelope.mail_from = String::new();

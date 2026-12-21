@@ -1,11 +1,11 @@
 ---
 source: src/transport.rs
-expression: "format!(\"[postfix -> filtermail-transport]\\r\\n{record}\\r\\n\\\n            [filtermail-transport -> destination A]\\r\\n{}\\r\\n\\\n            [filtermail-transport -> destination B]\\r\\n{}\",\nremote_records[0], remote_records[1])"
+expression: "format!(\"[postfix -> relaycore-transport]\\r\\n{record}\\r\\n\\\n            [relaycore-transport -> destination A]\\r\\n{}\\r\\n\\\n            [relaycore-transport -> destination B]\\r\\n{}\",\nremote_records[0], remote_records[1])"
 ---
-[postfix -> filtermail-transport]
-< 220 filtermail SMTP
+[postfix -> relaycore-transport]
+< 220 relaycore SMTP
 > LHLO postfix
-< 250-filtermail
+< 250-relaycore
 250-8BITMIME
 250 OK
 > MAIL FROM:<sender@here>
@@ -29,10 +29,10 @@ message
 250 OK (SMTP)
 250 OK (SMTP)
 
-[filtermail-transport -> destination A]
-< 220 filtermail SMTP
+[relaycore-transport -> destination A]
+< 220 relaycore SMTP
 > EHLO example.org
-< 250-filtermail
+< 250-relaycore
 250-8BITMIME
 250 OK
 > MAIL FROM:<sender@here>
@@ -55,10 +55,10 @@ message
 .
 < 250 OK
 
-[filtermail-transport -> destination B]
-< 220 filtermail SMTP
+[relaycore-transport -> destination B]
+< 220 relaycore SMTP
 > EHLO example.org
-< 250-filtermail
+< 250-relaycore
 250-8BITMIME
 250 OK
 > MAIL FROM:<sender@here>
