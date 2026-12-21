@@ -98,7 +98,7 @@ where
             // as this can be caused by e.g. SRS forwarding.
             // Instead, we reset the envelope address, so it is reinjected as
             // `MAIL FROM:<>` to prevent sending a bounce message.
-            // <https://github.com/chatmail/filtermail/issues/67>
+            // <https://github.com/chatmail/relaycore/issues/67>
             transaction.envelope.mail_from = String::new();
         }
 
@@ -150,7 +150,7 @@ where
 
     async fn reinject_mail(&self, transaction: &Transaction<Self::State>) -> Result<(), String> {
         log::debug!("Re-injecting the mail that passed checks");
-        let hostname = format!("[{}]", self.config.filtermail_host);
+        let hostname = format!("[{}]", self.config.relaycore_host);
         let client_config = crate::smtp_client::ClientConfig {
             client_hostname: &hostname,
             tls_config: None,

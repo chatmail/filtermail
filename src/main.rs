@@ -95,7 +95,7 @@ async fn main() -> Result<(), error::Error> {
     if args.len() != 3 {
         eprintln!(
             "Usage: {} <config_file> <mode>",
-            args.first().unwrap_or(&"filtermail".to_string())
+            args.first().unwrap_or(&"relaycore".to_string())
         );
         eprintln!("  mode: mx, submission or transport");
         process::exit(1);
@@ -126,7 +126,7 @@ async fn main() -> Result<(), error::Error> {
 
     match mode {
         Mode::Submission => {
-            let addr = (config.filtermail_host, config.filtermail_smtp_port);
+            let addr = (config.relaycore_host, config.relaycore_smtp_port);
             let max_size = config.max_message_size;
             let handler = Arc::new(SubmissionBeforeQueueHandler::<TcpStream>::new(config)?);
             log::debug!("Submission SMTP server listening on {}:{}", addr.0, addr.1);
@@ -138,7 +138,7 @@ async fn main() -> Result<(), error::Error> {
         }
         Mode::Mx => {
             // Skip DKIM verification (used for tests).
-            let skip_dkim = env::var("FILTERMAIL_SKIP_DKIM")
+            let skip_dkim = env::var("RELAYCORE_SKIP_DKIM")
                 .map(|val| val == "1" || val.eq_ignore_ascii_case("true"))
                 .unwrap_or(false);
 
@@ -147,8 +147,8 @@ async fn main() -> Result<(), error::Error> {
             }
 
             let max_size = config.max_message_size;
-            let addr_http = (config.filtermail_host, config.filtermail_http_port_mx);
-            let addr_smtp = (config.filtermail_host, config.filtermail_smtp_port_mx);
+            let addr_http = (config.relaycore_host, config.relaycore_http_port_mx);
+            let addr_smtp = (config.relaycore_host, config.relaycore_smtp_port_mx);
 
             let handler = Arc::new(MxBeforeQueueHandler::<TcpStream>::new(config, skip_dkim)?);
 
@@ -181,10 +181,7 @@ async fn main() -> Result<(), error::Error> {
             }
         }
         Mode::Transport => {
-            let addr = (
-                config.filtermail_host,
-                config.filtermail_lmtp_port_transport,
-            );
+            let addr = (config.relaycore_host, config.relaycore_lmtp_port_transport);
             let max_size = config.max_message_size;
             let handler = Arc::new(TransportHandler::<TcpStream>::new(config).await?);
             log::debug!("Transport SMTP server listening on {}:{}", addr.0, addr.1);

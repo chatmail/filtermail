@@ -625,43 +625,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
-name = "filtermail"
-version = "0.8.0"
-dependencies = [
- "async-trait",
- "base64",
- "bytes",
- "env_logger",
- "governor",
- "http-body-util",
- "hyper",
- "hyper-rustls",
- "hyper-util",
- "insta",
- "log",
- "lru",
- "mailparse",
- "memchr",
- "n0-dns-resolver",
- "parking_lot",
- "regex",
- "retainer",
- "rstest",
- "serde",
- "serial_test",
- "serini",
- "testresult",
- "thiserror",
- "tikv-jemallocator",
- "tokio",
- "tokio-io-timeout",
- "tokio-rustls",
- "tokio-util",
- "vdkim",
- "webpki-roots",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1774,6 +1737,43 @@ name = "relative-path"
 version = "1.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba39f3699c378cd8970968dcbff9c43159ea4cfbd88d43c00b22f2ef10a435d2"
+
+[[package]]
+name = "relaycore"
+version = "0.8.0"
+dependencies = [
+ "async-trait",
+ "base64",
+ "bytes",
+ "env_logger",
+ "governor",
+ "http-body-util",
+ "hyper",
+ "hyper-rustls",
+ "hyper-util",
+ "insta",
+ "log",
+ "lru",
+ "mailparse",
+ "memchr",
+ "n0-dns-resolver",
+ "parking_lot",
+ "regex",
+ "retainer",
+ "rstest",
+ "serde",
+ "serial_test",
+ "serini",
+ "testresult",
+ "thiserror",
+ "tikv-jemallocator",
+ "tokio",
+ "tokio-io-timeout",
+ "tokio-rustls",
+ "tokio-util",
+ "vdkim",
+ "webpki-roots",
+]
 
 [[package]]
 name = "retainer"

@@ -104,7 +104,7 @@ impl Display for AddressDomain {
     }
 }
 
-/// Logs email to `/tmp/filtermail-rejected/<reason>/<timestamp>.eml`
+/// Logs email to `/tmp/relaycore-rejected/<reason>/<timestamp>.eml`
 /// and returns the file path.
 ///
 /// Returns [`crate::error::Error`] on IO error.
@@ -114,7 +114,7 @@ pub async fn log_eml(reason: &str, data: &[u8]) -> Result<PathBuf, crate::error:
         .unwrap_or_default()
         .as_secs();
     let filename = format!("{timestamp}.eml");
-    let mut path = PathBuf::from(format!("/tmp/filtermail-rejected/{reason}"));
+    let mut path = PathBuf::from(format!("/tmp/relaycore-rejected/{reason}"));
     tokio::fs::create_dir_all(&path).await?;
     path.push(filename);
     tokio::fs::write(&path, data).await?;
