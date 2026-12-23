@@ -477,9 +477,9 @@ where
         // > first character of the line.  If it is a period, one additional
         // > period is inserted at the beginning of the line.
         if line.starts_with(b".") {
-            smtp_write!(b".");
+            buf_stream.write_all(b".").await?;
         }
-        smtp_write!(line);
+        buf_stream.write_all(line).await?;
     }
 
     smtp_write!(b".\r\n");
