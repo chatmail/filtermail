@@ -29,13 +29,13 @@ mod dkim_signer;
 mod dkim_verifier;
 pub(crate) mod error;
 mod http_server;
-pub(crate) mod inbound;
 pub(crate) mod message;
+pub(crate) mod mx;
 pub(crate) mod openpgp;
-pub(crate) mod outbound;
 pub(crate) mod smtp_client;
 mod smtp_responses;
 pub(crate) mod smtp_server;
+pub(crate) mod submission;
 mod tcp;
 mod tls;
 mod transport;
@@ -45,13 +45,13 @@ use crate::http_server::run_http_server;
 use crate::transport::TransportHandler;
 use config::Config;
 use env_logger::Env;
-use inbound::IncomingBeforeQueueHandler;
-use outbound::OutgoingBeforeQueueHandler;
+use mx::MxBeforeQueueHandler;
 use smtp_server::run_smtp_server;
 use std::env;
 use std::process;
 use std::str::FromStr;
 use std::sync::Arc;
+use submission::SubmissionBeforeQueueHandler;
 use tikv_jemallocator::Jemalloc;
 use tokio::net::TcpStream;
 
@@ -60,8 +60,8 @@ static GLOBAL: Jemalloc = Jemalloc;
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 enum Mode {
-    Outgoing,
-    Incoming,
+    Submission,
+    Mx,
     Transport,
 }
 
@@ -70,10 +70,10 @@ impl FromStr for Mode {
 
     fn from_str(mode: &str) -> Result<Self, Self::Err> {
         match mode {
-            "outgoing" => Ok(Mode::Outgoing),
-            "incoming" => Ok(Mode::Incoming),
+            "submission" => Ok(Mode::Submission),
+            "mx" => Ok(Mode::Mx),
             "transport" => Ok(Mode::Transport),
-            _ => Err("Error: mode must be 'incoming', 'outgoing' or 'transport'"),
+            _ => Err("Error: mode must be 'mx', 'submission' or 'transport'"),
         }
     }
 }
@@ -97,7 +97,7 @@ async fn main() -> Result<(), error::Error> {
             "Usage: {} <config_file> <mode>",
             args.first().unwrap_or(&"filtermail".to_string())
         );
-        eprintln!("  mode: incoming, outgoing or transport");
+        eprintln!("  mode: mx, submission or transport");
         process::exit(1);
     }
 
@@ -125,18 +125,18 @@ async fn main() -> Result<(), error::Error> {
     };
 
     match mode {
-        Mode::Outgoing => {
-            let addr = (config.filtermail_host, config.filtermail_smtp_port);
+        Mode::Submission => {
+            let addr = (config.filtermail_host, config._submission_port_smtp);
             let max_size = config.max_message_size;
-            let handler = Arc::new(OutgoingBeforeQueueHandler::<TcpStream>::new(config)?);
-            log::debug!("Outgoing SMTP server listening on {}:{}", addr.0, addr.1);
+            let handler = Arc::new(SubmissionBeforeQueueHandler::<TcpStream>::new(config)?);
+            log::debug!("Submission SMTP server listening on {}:{}", addr.0, addr.1);
 
             if let Err(e) = run_smtp_server(&addr, handler, max_size).await {
                 eprintln!("Server error: {}", e);
                 process::exit(1);
             }
         }
-        Mode::Incoming => {
+        Mode::Mx => {
             // Skip DKIM verification (used for tests).
             let skip_dkim = env::var("FILTERMAIL_SKIP_DKIM")
                 .map(|val| val == "1" || val.eq_ignore_ascii_case("true"))
@@ -147,12 +147,10 @@ async fn main() -> Result<(), error::Error> {
             }
 
             let max_size = config.max_message_size;
-            let addr_http = (config.filtermail_host, config.filtermail_http_port_incoming);
-            let addr_smtp = (config.filtermail_host, config.filtermail_smtp_port_incoming);
+            let addr_http = (config.filtermail_host, config._mx_port_http);
+            let addr_smtp = (config.filtermail_host, config._mx_port_smtp);
 
-            let handler = Arc::new(IncomingBeforeQueueHandler::<TcpStream>::new(
-                config, skip_dkim,
-            )?);
+            let handler = Arc::new(MxBeforeQueueHandler::<TcpStream>::new(config, skip_dkim)?);
 
             let mut server_set = tokio::task::JoinSet::new();
 
@@ -160,7 +158,7 @@ async fn main() -> Result<(), error::Error> {
             server_set
                 .spawn(async move { run_smtp_server(&addr_smtp, handler_smtp, max_size).await });
             log::debug!(
-                "Incoming SMTP server listening on {}:{}",
+                "MX SMTP server listening on {}:{}",
                 addr_smtp.0,
                 addr_smtp.1
             );
@@ -170,7 +168,7 @@ async fn main() -> Result<(), error::Error> {
             server_set
                 .spawn(async move { run_http_server(&addr_http, handler_http, max_size).await });
             log::debug!(
-                "Incoming HTTP server listening on {}:{}",
+                "MX HTTP server listening on {}:{}",
                 addr_http.0,
                 addr_http.1
             );
@@ -183,10 +181,7 @@ async fn main() -> Result<(), error::Error> {
             }
         }
         Mode::Transport => {
-            let addr = (
-                config.filtermail_host,
-                config.filtermail_lmtp_port_transport,
-            );
+            let addr = (config.filtermail_host, config._transport_port_lmtp);
             let max_size = config.max_message_size;
             let handler = Arc::new(TransportHandler::<TcpStream>::new(config).await?);
             log::debug!("Transport SMTP server listening on {}:{}", addr.0, addr.1);
