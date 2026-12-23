@@ -1,3 +1,18 @@
+## 0.8.1 - 2026-12-23
+
+### Bug Fixes
+
+- *(smtp-client)* Don't flush after every line of DATA (#326)
+
+### Documentation
+
+- *(readme)* Remove opendkim from incoming mode graph (#316)
+
+### Features
+
+- Enforce a single `From` header in messages (#314)
+- *(http)* Return 404 on GET /mxdeliv (#317)
+- *(smtp)* Implement dot-stuffing (#320)
 ## 0.8.0 - 2026-12-16
 
 ### Features
