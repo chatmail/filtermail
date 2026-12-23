@@ -4,7 +4,7 @@ use crate::smtp_responses::OK_250;
 use crate::utils::{extract_address, log_eml};
 use async_trait::async_trait;
 use bytes::Bytes;
-use memchr::{Memchr, memmem};
+use memchr::Memchr;
 use std::fmt::Debug;
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,13 +17,14 @@ use tokio_io_timeout::TimeoutStream;
 pub struct Envelope {
     pub mail_from: String,
     pub rcpt_to: Vec<String>,
-    /// Mail data as transmitted over SMTP/LMTP.
+    /// Mail data transmitted over SMTP/LMTP.
+    /// Unescaped, as escaping/unescaping is performed by the client/server
+    /// upon writing/reading.
     ///
     /// Described in <https://www.rfc-editor.org/rfc/rfc5321.html#section-2.3.9>.
     ///
     /// It MUST end with `<CRLF>`, contain no bare `<CR>` or `<LF>`
-    /// and have all `<CRLF>.` sequences escaped with `.` according to
-    /// <https://www.rfc-editor.org/rfc/rfc5321.html#section-4.5.2>.
+    /// and `<CRLF>.` sequences MUST NOT be escaped.
     pub data: Bytes,
 }
 
@@ -58,11 +59,6 @@ fn is_valid_data(data: &[u8]) -> bool {
         if pos == 0 || data.get(pos - 1) != Some(&b'\r') {
             return false;
         }
-    }
-
-    // Do not allow unescaped `.`.
-    if data.starts_with(b".\r\n") || memmem::find(data, b"\r\n.\r\n").is_some() {
-        return false;
     }
 
     true
@@ -125,8 +121,7 @@ pub trait SmtpHandler: Send + Sync {
         // Check if the DATA is valid
         // before doing any custom checks.
         //
-        // We are not going to normalize newlines
-        // and escape the dots in the mail data.
+        // We are not going to normalize newlines.
         // If mail data turned out to be invalid, reject immediately.
         if !is_valid_data(&transaction.envelope.data) {
             return Err("500 Invalid DATA".to_string());
@@ -296,9 +291,18 @@ where
                     break 'data_read;
                 }
 
-                if !line.ends_with("\r\n") {
+                // undo dot-stuffing
+                // RFC5321 4.5.2:
+                // > When a line of mail text is received by the SMTP server, it checks
+                // > the line.  If the line is composed of a single period, it is
+                // > treated as the end of mail indicator.  If the first character is a
+                // > period and there are other characters on the line, the first
+                // > character is deleted.
+                let line_stripped = line.strip_prefix(".").unwrap_or(line.as_str());
+
+                if !line_stripped.ends_with("\r\n") {
                     log::warn!("Malformed DATA line without CRLF ending! Closing connection.");
-                    data.extend_from_slice(line.as_bytes());
+                    data.extend_from_slice(line_stripped.as_bytes());
                     let eml_path = log_eml("malformed-data", &data)
                         .await
                         .map(|path| path.to_string_lossy().to_string())
@@ -310,7 +314,7 @@ where
                     break 'connection;
                 }
 
-                data.extend_from_slice(line.as_bytes());
+                data.extend_from_slice(line_stripped.as_bytes());
 
                 if data.len() > max_size {
                     smtp_write!("552 Message exceeds maximum size\r\n");
@@ -357,6 +361,7 @@ mod tests {
     use super::*;
     use rstest::*;
 
+    // NOTE: patterns like \r\n.\r\n are allowed as dots are escaped when sending DATA content.
     #[rstest]
     #[case(b"", false)]
     #[case(b".", false)]
@@ -364,7 +369,7 @@ mod tests {
     #[case(b"Hello!\n\r", false)]
     #[case(b"Hello\nworld!\r\n", false)]
     #[case(b"Hello!\r\n\n", false)]
-    #[case(b"Hello\r\n.\r\n", false)]
+    #[case(b"Hello\r\n.\r\n", true)]
     #[case(b"Hello!\r\n .\r\n", true)]
     #[case(b"Hello!\r\n..\r\n", true)]
     #[case(b"Hello!\r\n", true)]
@@ -375,11 +380,11 @@ mod tests {
     #[case(b"\n", false)]
     #[case(b"\nHello\r\n", false)]
     #[case(b"\r", false)]
-    #[case(b".\r\n", false)]
-    #[case(b".\r\nHello\r\n", false)]
-    #[case(b"..\r\n.\r\n", false)]
-    #[case(b".\r\n..\r\n", false)]
-    #[case(b"\r\n.\r\n", false)]
+    #[case(b".\r\n", true)]
+    #[case(b".\r\nHello\r\n", true)]
+    #[case(b"..\r\n.\r\n", true)]
+    #[case(b".\r\n..\r\n", true)]
+    #[case(b"\r\n.\r\n", true)]
     #[case(b"..\r\n..\r\n", true)]
     #[case(b" .\r\n", true)]
     #[case(b"..\r\n", true)]

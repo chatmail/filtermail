@@ -344,7 +344,7 @@ mod tests {
     fn strip_dkim_signature_variables(snapshot: String) -> String {
         let t = Regex::new(r"t=[0-9]*; ").unwrap();
         let x = Regex::new(r"x=[0-9]*; ").unwrap();
-        let b = Regex::new(r"b=[0-9a-zA-Z+/]*(\r\n\s[0-9a-zA-Z+/=]*)*").unwrap();
+        let b = Regex::new(r"b=[0-9a-zA-Z+/]*(\r\n>\s\s[0-9a-zA-Z+/=]*)*").unwrap();
         let snap = t.replace_all(&snapshot, "t=...; ").to_string();
         let snap = x.replace_all(&snap, "x=...; ").to_string();
         b.replace_all(&snap, "b=...").to_string()
@@ -442,7 +442,7 @@ mod tests {
                 "b1@[127.0.0.1]".to_string(),
                 "b2@[127.0.0.1]".to_string(),
             ],
-            data: "From: me <sender@here>\r\n\r\nmessage\r\n".into(),
+            data: "From: me <sender@here>\r\n\r\n.\r\nmessage\r\n".into(),
         };
 
         let record = lmtp_send(&envelope).await?;

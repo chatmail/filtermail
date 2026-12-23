@@ -7,8 +7,8 @@ TRANSACTION 1
 < 220 filtermail SMTP
 > LHLO postfix
 < 250-filtermail
-250-8BITMIME
-250 OK
+< 250-8BITMIME
+< 250 OK
 > MAIL FROM:<sender@here>
 < 250 OK
 > RCPT TO:<a1@localhost>
@@ -18,18 +18,18 @@ TRANSACTION 1
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: me <sender@here>
-
-message
+> 
+> message
 > .
 < 250 OK (SMTP)
-421 Transport busy
+< 421 Transport busy
 
 [filtermail-transport -> destination A]
 < 220 filtermail SMTP
 > EHLO example.org
 < 250-filtermail
-250-8BITMIME
-250 OK
+< 250-8BITMIME
+< 250 OK
 > MAIL FROM:<sender@here>
 < 250 OK
 > RCPT TO:<a1@localhost>
@@ -37,15 +37,15 @@ message
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
-	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
-	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
-	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
-	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
-	b=...
-From: me <sender@here>
-
-message
-.
+> 	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
+> 	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
+> 	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
+> 	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
+> 	b=...
+> From: me <sender@here>
+> 
+> message
+> .
 < 250 OK
 
 
@@ -54,8 +54,8 @@ TRANSACTION 2
 < 220 filtermail SMTP
 > LHLO postfix
 < 250-filtermail
-250-8BITMIME
-250 OK
+< 250-8BITMIME
+< 250 OK
 > MAIL FROM:<sender@here>
 < 250 OK
 > RCPT TO:<b1@[127.0.0.1]>
@@ -63,8 +63,8 @@ TRANSACTION 2
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: me <sender@here>
-
-message
+> 
+> message
 > .
 < 250 OK (SMTP)
 
@@ -72,8 +72,8 @@ message
 < 220 filtermail SMTP
 > EHLO example.org
 < 250-filtermail
-250-8BITMIME
-250 OK
+< 250-8BITMIME
+< 250 OK
 > MAIL FROM:<sender@here>
 < 250 OK
 > RCPT TO:<b1@[127.0.0.1]>
@@ -81,13 +81,13 @@ message
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > DKIM-Signature: v=1; d=example.org; s=opendkim; a=ed25519-sha256; c=relaxed;
-	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
-	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
-	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
-	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
-	b=...
-From: me <sender@here>
-
-message
-.
+> 	t=...; x=...; h=From:Reply-To:Subject:Date:To:Cc:Resent-Date:
+> 	Resent-From:Resent-To:Resent-Cc:In-Reply-To:References:List-Id:List-Help:
+> 	List-Unsubscribe:List-Subscribe:List-Post:List-Owner:List-Archive:Autocrypt:
+> 	Content-Type:Message-Id:From; bh=uDHW0qYePoty2gxqNz67CKouRtvU4w1ETtF7Nm2p790=;
+> 	b=...
+> From: me <sender@here>
+> 
+> message
+> .
 < 250 OK

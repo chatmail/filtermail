@@ -6,8 +6,8 @@ expression: "format!(\"[postfix -> filtermail-transport]\\r\\n{record}\\r\\n\")"
 < 220 filtermail SMTP
 > LHLO postfix
 < 250-filtermail
-250-8BITMIME
-250 OK
+< 250-8BITMIME
+< 250 OK
 > MAIL FROM:<sender@here>
 < 250 OK
 > RCPT TO:<a1@localhost>
@@ -21,11 +21,11 @@ expression: "format!(\"[postfix -> filtermail-transport]\\r\\n{record}\\r\\n\")"
 > DATA
 < 354 End data with <CR><LF>.<CR><LF>
 > From: notme <someone@somewhere>
-From: me <sender@here>
-
-message
+> From: me <sender@here>
+> 
+> message
 > .
 < 554 Malformed data
-554 Malformed data
-554 Malformed data
-554 Malformed data
+< 554 Malformed data
+< 554 Malformed data
+< 554 Malformed data

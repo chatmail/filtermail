@@ -55,9 +55,15 @@ impl AsyncWrite for RecTcpStream {
         }
 
         if !buf.is_empty() {
-            let mut data = String::from_utf8_lossy(buf).to_string();
-            data = format!("{} {data}", mut_self.arrows.1);
-            mut_self.rec_buffer.push_str(&data);
+            let data = String::from_utf8_lossy(buf).to_string();
+            for line in data.split_inclusive('\n') {
+                if mut_self.rec_buffer.ends_with('\n') || mut_self.rec_buffer.is_empty() {
+                    mut_self
+                        .rec_buffer
+                        .push_str(&format!("{} ", mut_self.arrows.1))
+                }
+                mut_self.rec_buffer.push_str(line);
+            }
         }
 
         inner_result
@@ -86,9 +92,15 @@ impl AsyncRead for RecTcpStream {
 
         let filled = buf.filled();
         if !filled.is_empty() {
-            let mut data = String::from_utf8_lossy(filled).to_string();
-            data = format!("{} {data}", mut_self.arrows.0);
-            mut_self.rec_buffer.push_str(&data);
+            let data = String::from_utf8_lossy(filled).to_string();
+            for line in data.split_inclusive('\n') {
+                if mut_self.rec_buffer.ends_with('\n') || mut_self.rec_buffer.is_empty() {
+                    mut_self
+                        .rec_buffer
+                        .push_str(&format!("{} ", mut_self.arrows.0))
+                }
+                mut_self.rec_buffer.push_str(line);
+            }
         }
 
         inner_result
