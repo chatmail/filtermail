@@ -314,12 +314,15 @@ where
                     break 'connection;
                 }
 
-                data.extend_from_slice(line_stripped.as_bytes());
-
-                if data.len() > max_size {
-                    smtp_write!("552 Message exceeds maximum size\r\n");
-                    continue 'connection;
+                if data.len() <= max_size {
+                    data.extend_from_slice(line_stripped.as_bytes());
                 }
+            }
+
+            if data.len() > max_size {
+                smtp_write!("552 Message exceeds maximum size\r\n");
+                transaction = Transaction::default();
+                continue 'connection;
             }
 
             data.shrink_to_fit();
@@ -360,6 +363,8 @@ where
 mod tests {
     use super::*;
     use rstest::*;
+    use testresult::TestResult;
+    use tokio::io::{AsyncReadExt, duplex};
 
     // NOTE: patterns like \r\n.\r\n are allowed as dots are escaped when sending DATA content.
     #[rstest]
@@ -391,5 +396,23 @@ mod tests {
     #[case(b"\r\n", true)]
     fn test_is_valid_data(#[case] data: &[u8], #[case] expected: bool) {
         assert_eq!(is_valid_data(data), expected, "{data:?}");
+    }
+
+    #[tokio::test]
+    async fn test_oversized_data() -> TestResult {
+        let (mut client, server) = duplex(1024);
+        let commands = "MAIL FROM:<a@example.org>\r\nRCPT TO:<b@example.org>\r\nDATA\r\n";
+        let data = "0123456789\r\nNOOP\r\nNOOP\r\n.\r\n";
+        client
+            .write_all(format!("{commands}{data}QUIT\r\n").as_bytes())
+            .await?;
+
+        handle_connection(server, Arc::new(MockHandler), 10, false).await?;
+
+        let mut replies = String::new();
+        client.read_to_string(&mut replies).await?;
+        let codes: Vec<_> = replies.lines().filter_map(|line| line.get(..3)).collect();
+        assert_eq!(codes, ["220", "250", "250", "354", "552", "221"]);
+        Ok(())
     }
 }
