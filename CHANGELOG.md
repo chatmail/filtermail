@@ -1,3 +1,8 @@
+## 0.8.2 - 2027-01-02
+
+### Bug Fixes
+
+- *(smtp-server)* Reply to oversized messages after the end of DATA
 ## 0.8.1 - 2026-12-23
 
 ### Bug Fixes
