@@ -1,4 +1,4 @@
-//! Module for handling outgoing SMTP messages.
+//! Module for handling SMTP submission.
 
 use crate::config::Config;
 use crate::message::{check_encrypted, is_securejoin};
@@ -15,8 +15,8 @@ use mailparse::{MailHeaderMap, parse_mail};
 use n0_dns_resolver::DnsResolver;
 use std::sync::Arc;
 
-/// Handler for outgoing SMTP messages.
-pub struct OutgoingBeforeQueueHandler<S: TcpConnect> {
+/// Handler for SMTP submission.
+pub struct SubmissionBeforeQueueHandler<S: TcpConnect> {
     config: Config,
     dns_resolver: Arc<DnsResolver>,
 
@@ -36,7 +36,7 @@ pub struct OutgoingBeforeQueueHandler<S: TcpConnect> {
     connection_context: S::ConnectionContext,
 }
 
-impl<S> OutgoingBeforeQueueHandler<S>
+impl<S> SubmissionBeforeQueueHandler<S>
 where
     S: TcpStreamTrait + TcpConnect,
     S::ConnectionContext: Default,
@@ -56,7 +56,7 @@ where
 }
 
 #[async_trait]
-impl<S> SmtpHandler for OutgoingBeforeQueueHandler<S>
+impl<S> SmtpHandler for SubmissionBeforeQueueHandler<S>
 where
     S: TcpStreamTrait + TcpConnect,
 {
@@ -112,7 +112,7 @@ where
             .cloned()
             .collect();
 
-        // MAIL FROM is our source of truth for outbound messages,
+        // MAIL FROM is our source of truth for submitted messages,
         // as this address is checked by postfix against the username before sending it
         // to filtermail.
         log::debug!(
@@ -133,11 +133,11 @@ where
 
         // Allow encrypted or securejoin messages
         if mail_encrypted || is_securejoin(&message) {
-            log::info!("Outgoing: Filtering encrypted mail.");
+            log::info!("Submission: Filtering encrypted mail.");
             return Ok(());
         }
 
-        log::info!("Outgoing: Filtering unencrypted mail.");
+        log::info!("Submission: Filtering unencrypted mail.");
 
         // Allow self-sent Autocrypt Setup Message
         if transaction.envelope.rcpt_to.len() == 1
@@ -168,7 +168,7 @@ where
         };
         crate::smtp_client::send::<S>(
             &self.config.postfix_host,
-            self.config.postfix_reinject_port,
+            self.config._submission_reinject_port_smtp,
             &transaction.envelope,
             client_config,
             self.dns_resolver.clone(),

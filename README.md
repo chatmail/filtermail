@@ -11,13 +11,13 @@ and handles per-sender rate limiting.
 ## Usage
 
 ```plain
-filtermail <config> (incoming|outgoing|transport)
+filtermail <config> (mx|submission|transport)
 ```
 where `<config>` is a path to `chatmail.ini` configuration file.
 
-Filtermail can be used in `incoming`, `outgoing` or `transport` mode.
+Filtermail can be used in `mx`, `submission` or `transport` mode.
 
-### Incoming mode
+### MX mode
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
             smtpd2[smtpd] --> queue[...]
         end
         nginx[nginx]
-        smtpd1 -.SMTP :10081.-> filtermail[filtermail-incoming]
+        smtpd1 -.SMTP :10081.-> filtermail[filtermail-mx]
         nginx -.HTTP :10082.-> filtermail
         filtermail --SMTP :10026--> smtpd2
     end
@@ -36,7 +36,7 @@ flowchart LR
     mta -.HTTPS /mxdeliv.-> nginx
 ```
 
-Filtermail in incoming mode acts as a proxy filter
+Filtermail in mx mode acts as a proxy filter
 for messages received from remote MTAs and performs following steps:
 
 1. Rejects messages if `DATA` exceeds configured message size limit.
@@ -59,10 +59,10 @@ for messages received from remote MTAs and performs following steps:
 6. In case of a DKIM failure,
    the message is saved to `/tmp/filtermail-rejected/dkim-verify` directory for later inspection.
 
-In contrast to outgoing mode, incoming mode starts with not only SMTP but also HTTP listener.
+In contrast to submission mode, mx mode starts with not only SMTP but also HTTP listener.
 Built-in HTTP server doesn't handle TLS, and should be placed behind a TLS-terminating reverse proxy.
 
-### Outgoing mode
+### Submission mode
 
 ```mermaid
 flowchart LR
@@ -72,13 +72,13 @@ flowchart LR
             smtpd1[smtpd]
             smtpd2[smtpd] --> queue[...]
         end
-        smtpd1 --SMTP :10080--> filtermail[filtermail-outgoing]
+        smtpd1 --SMTP :10080--> filtermail[filtermail-submission]
         filtermail --SMTP :10025--> smtpd2
     end
     client[Client] --SMTP :587--> smtpd1
 ```
 
-Filtermail in outgoing mode acts as a proxy filter
+Filtermail in submission mode acts as a proxy filter
 for messages received from clients and performs following steps:
 
 1. Rejects messages at `MAIL FROM` stage if the address exceeded rate limit.
@@ -107,7 +107,7 @@ flowchart LR
 ```
 
 Filtermail in transport mode is used for final delivery to remote MTAs.
-As opposed to incoming/outgoing, it accepts connections from postfix over LMTP instead of SMTP,
+As opposed to mx/submission, it accepts connections from postfix over LMTP instead of SMTP,
 to allow returning per-recipient status back to postfix.
 Received message is split per-domain and sent to recipients' MX servers over HTTP and SMTP,
 enforcing TLS.
@@ -135,17 +135,17 @@ completely replacing OpenDKIM used previously.
 Filtermail shares the same configuration file as chatmail relay,
 but implements a custom parser that only requires a small subset of configuration options:
 
-- `filtermail_smtp_port` - port to listen on in outgoing mode,
+- `_submission_port_smtp` - port to listen on in submission mode,
   defaults to `10080`.
-- `filtermail_smtp_port_incoming` - SMTP port to listen on in incoming mode,
+- `_mx_port_smtp` - SMTP port to listen on in mx mode,
   defaults to `10081`.
-- `filtermail_http_port_incoming` - HTTP port to listen on in incoming mode,
+- `_mx_port_http` - HTTP port to listen on in mx mode,
   defaults to `10082`.
-- `filtermail_lmtp_port_transport` - port to listen on in transport mode,
+- `_transport_port_lmtp` - port to listen on in transport mode,
   defaults to `10083`.
-- `postfix_reinject_port` - port to reinject messages to postfix in outgoing mode,
+- `_submission_reinject_port_smtp` - port to reinject messages to postfix in submission mode,
   defaults to `10025`.
-- `postfix_reinject_port_incoming` - port to reinject messages to postfix in incoming mode,
+- `_mx_reinject_port_smtp` - port to reinject messages to postfix in mx mode,
   defaults to `10026`.
 - `max_message_size` - maximum allowed message size in bytes,
   defaults to `52428800` (50 MiB).

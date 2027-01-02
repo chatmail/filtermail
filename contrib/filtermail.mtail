@@ -11,14 +11,14 @@ counter filtermail_transport_error_total by reason
 # Unexpected transport errors: DNS failure, HTTP error, config error.
 counter filtermail_transport_unexpected_total
 
-# Silent drops: inbound
+# Silent drops: mx
 # "unencrypted" overlaps with rejected_unencrypted_mail_count in delivered_mail.mtail.
-counter filtermail_inbound_drop_total by reason
+counter filtermail_mx_drop_total by reason
 
-# Silent drops: outbound
+# Silent drops: submission
 # "unencrypted" overlaps with rejected_unencrypted_mail_count in delivered_mail.mtail;
 # "sender_disabled" and "all_recipients_disabled" are new.
-counter filtermail_outbound_drop_total by reason
+counter filtermail_submission_drop_total by reason
 
 # Reinject failures
 counter filtermail_reinject_error_total by direction
@@ -60,42 +60,42 @@ counter filtermail_smtp_error_total by reason
 # filtermail::smtp_server
 #
 
-/filtermail(?:-incoming)?\[\d+\]: \[WARN\s+filtermail::smtp_server\] Unexpected EoF while receiving DATA/ {
+/filtermail(?:-mx)?\[\d+\]: \[WARN\s+filtermail::smtp_server\] Unexpected EoF while receiving DATA/ {
     filtermail_smtp_error_total["unexpected_eof"]++
 }
 
-/filtermail(?:-incoming)?\[\d+\]: \[WARN\s+filtermail::smtp_server\] Malformed DATA line without CRLF/ {
+/filtermail(?:-mx)?\[\d+\]: \[WARN\s+filtermail::smtp_server\] Malformed DATA line without CRLF/ {
     filtermail_smtp_error_total["malformed_data_line"]++
 }
 
 #
-# filtermail::outbound
+# filtermail::submission
 #
 
-/filtermail\[\d+\]: \[WARN\s+filtermail::outbound\] Rejected unencrypted mail/ {
-    filtermail_outbound_drop_total["unencrypted"]++
+/filtermail\[\d+\]: \[WARN\s+filtermail::submission\] Rejected unencrypted mail/ {
+    filtermail_submission_drop_total["unencrypted"]++
 }
 
-/filtermail\[\d+\]: \[WARN\s+filtermail::outbound\] Dropping mail; Sender .* is disabled/ {
-    filtermail_outbound_drop_total["sender_disabled"]++
+/filtermail\[\d+\]: \[WARN\s+filtermail::submission\] Dropping mail; Sender .* is disabled/ {
+    filtermail_submission_drop_total["sender_disabled"]++
 }
 
-/filtermail\[\d+\]: \[WARN\s+filtermail::outbound\] Dropping mail; All recipients disabled/ {
-    filtermail_outbound_drop_total["all_recipients_disabled"]++
+/filtermail\[\d+\]: \[WARN\s+filtermail::submission\] Dropping mail; All recipients disabled/ {
+    filtermail_submission_drop_total["all_recipients_disabled"]++
 }
 
-/filtermail\[\d+\]: \[WARN\s+filtermail::outbound\] Failed to re.inject mail/ {
-    filtermail_reinject_error_total["outbound"]++
+/filtermail\[\d+\]: \[WARN\s+filtermail::submission\] Failed to re.inject mail/ {
+    filtermail_reinject_error_total["submission"]++
 }
 
 #
-# filtermail::inbound
+# filtermail::mx
 #
 
-/filtermail(?:-incoming)?\[\d+\]: \[WARN\s+filtermail::inbound\] Rejected unencrypted mail/ {
-    filtermail_inbound_drop_total["unencrypted"]++
+/filtermail(?:-mx)?\[\d+\]: \[WARN\s+filtermail::mx\] Rejected unencrypted mail/ {
+    filtermail_mx_drop_total["unencrypted"]++
 }
 
-/filtermail(?:-incoming)?\[\d+\]: \[WARN\s+filtermail::inbound\] Failed to re.inject mail/ {
-    filtermail_reinject_error_total["inbound"]++
+/filtermail(?:-mx)?\[\d+\]: \[WARN\s+filtermail::mx\] Failed to re.inject mail/ {
+    filtermail_reinject_error_total["mx"]++
 }
